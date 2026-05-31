@@ -1,0 +1,30 @@
+# Docker cleanup cron jobs
+# ─────────────────────────────────────────────────────────────────────────────
+# INSTALLATION
+#   Per-user (no root):  crontab cron/docker-cleanup.cron
+#   System-wide:         sudo cp cron/docker-cleanup.cron /etc/cron.d/docker-cleanup
+#                        sudo chmod 644 /etc/cron.d/docker-cleanup
+#
+# NOTE: Edit /path/to/docker-cleanup-script to the actual install location
+#       before installing.
+# ─────────────────────────────────────────────────────────────────────────────
+
+# ┌──────────── minute  (0-59)
+# │ ┌────────── hour    (0-23)
+# │ │ ┌──────── day of month (1-31)
+# │ │ │ ┌────── month   (1-12)
+# │ │ │ │ ┌──── day of week (0-7, 0 and 7 = Sunday)
+# │ │ │ │ │
+# m h dom mon dow   user  command
+
+# Weekly full cleanup — Sunday at 02:00 AM
+# Removes stopped containers, dangling images, unused volumes and networks.
+0 2 * * 0 root /path/to/docker-cleanup-script/cleanup.sh --all --force --quiet >> /var/log/docker-cleanup.log 2>&1
+
+# Daily light cleanup — every day at 03:00 AM (except Sunday, covered above)
+# Only removes dangling images; much lighter operation.
+0 3 * * 1-6 root /path/to/docker-cleanup-script/cleanup.sh --images --force --quiet >> /var/log/docker-cleanup.log 2>&1
+
+# Monthly aggressive cleanup — first day of month at 04:00 AM
+# Removes images older than 30 days in addition to the standard cleanup.
+0 4 1 * * root /path/to/docker-cleanup-script/cleanup.sh --all --images --older-than 30 --force --quiet >> /var/log/docker-cleanup.log 2>&1

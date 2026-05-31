@@ -1,0 +1,30 @@
+[Unit]
+Description=Docker Resource Cleanup
+Documentation=https://github.com/yourusername/docker-cleanup-script
+# Ensure the Docker daemon is running before we attempt cleanup.
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+
+# Edit this path to the actual location of the script.
+ExecStart=/path/to/docker-cleanup-script/cleanup.sh --all --force
+
+# Route all output to the systemd journal (view with: journalctl -u docker-cleanup).
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=docker-cleanup
+
+# The script needs access to the Docker socket; run as root or add the user
+# to the 'docker' group and change User= accordingly.
+User=root
+
+# Harden the service: only allow writing to the log file and /var/lib/docker.
+PrivateTmp=true
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/var/log /var/lib/docker
+
+[Install]
+WantedBy=multi-user.target

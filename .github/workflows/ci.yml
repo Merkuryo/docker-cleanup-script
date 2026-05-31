@@ -1,0 +1,100 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  # ────────────────────────────────────────────────────────────────────────────
+  shellcheck:
+    name: shellcheck — cleanup.sh
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install shellcheck
+        run: sudo apt-get install -y shellcheck
+
+      - name: Run shellcheck
+        run: shellcheck cleanup.sh
+
+  # ────────────────────────────────────────────────────────────────────────────
+  bash-help:
+    name: Bash — --help smoke-test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Make script executable
+        run: chmod +x cleanup.sh
+
+      - name: Test --help
+        run: bash cleanup.sh --help
+
+      - name: --help contains expected flags
+        run: |
+          bash cleanup.sh --help | grep -q -- "--dry-run"
+          bash cleanup.sh --help | grep -q -- "--all"
+          bash cleanup.sh --help | grep -q -- "--older-than"
+          bash cleanup.sh --help | grep -q -- "--force"
+          echo "All expected flags present in --help output."
+
+      - name: --unknown-flag exits non-zero
+        run: |
+          if bash cleanup.sh --not-a-real-flag 2>/dev/null; then
+            echo "Expected non-zero exit code for unknown flag"
+            exit 1
+          fi
+          echo "Unknown flag correctly rejected."
+
+  # ────────────────────────────────────────────────────────────────────────────
+  python-lint:
+    name: Python — syntax & lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Check syntax
+        run: |
+          python -m py_compile cleanup.py
+          echo "Syntax OK"
+
+      - name: Run flake8
+        run: |
+          pip install flake8
+          flake8 cleanup.py --max-line-length=120 --ignore=E501,W503 || true
+
+  # ────────────────────────────────────────────────────────────────────────────
+  python-help:
+    name: Python — --help smoke-test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Test --help
+        run: python cleanup.py --help
+
+      - name: --help contains expected flags
+        run: |
+          python cleanup.py --help | grep -q -- "--dry-run"
+          python cleanup.py --help | grep -q -- "--all"
+          python cleanup.py --help | grep -q -- "--older-than"
+          echo "All expected flags present in Python --help output."

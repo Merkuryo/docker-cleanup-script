@@ -1,0 +1,19 @@
+[Unit]
+Description=Weekly Docker Resource Cleanup Timer
+Documentation=https://github.com/yourusername/docker-cleanup-script
+
+[Timer]
+# Run weekly on Sunday at 02:00 local time.
+OnCalendar=Sun 02:00:00
+
+# Spread activation randomly up to 1 hour to avoid thundering-herd on fleets.
+RandomizedDelaySec=3600
+
+# If the system was off at the scheduled time, run once when it comes back up.
+Persistent=true
+
+# The service unit this timer activates.
+Unit=docker-cleanup.service
+
+[Install]
+WantedBy=timers.target
